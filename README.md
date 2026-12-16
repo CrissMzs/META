@@ -1,6 +1,6 @@
 # META
 
-Metas de ahorro personales y compartidas. Interfaz monocromática, responsive, sin dependencias ni servidores de aplicación. Los ingresos son registros de ahorro, no transferencias bancarias.
+Metas de ahorro personales y compartidas. Interfaz monocromática, responsive, sin dependencias ni servidores de aplicación. Las aportaciones y los retiros son registros de ahorro, no transferencias bancarias.
 
 ## Configuración
 
@@ -21,6 +21,10 @@ Cada instalación puede utilizar su propio proyecto de Supabase. No hay claves n
 5. En Supabase abre **Connect** o **Settings > API Keys** y copia Project URL y la clave **publishable** (`sb_publishable_...`). No uses `service_role`, `sb_secret_` ni la contraseña de PostgreSQL.
 6. Abre la aplicación, pulsa **Credenciales**, pega ambos valores y pulsa **Guardar conexión**. Inicia sesión con tu correo electrónico y contraseña. La configuración se guarda en el navegador; repite en cada dispositivo. Dos colaboradores deben utilizar el mismo proyecto para compartir metas. La aplicación valida URLs oficiales HTTPS de Supabase y claves publishable.
 
+### Actualizar una instalación existente
+
+Si creaste la base antes de incorporar los retiros, ejecuta [migracion-retiros.sql](migracion-retiros.sql) en SQL Editor del mismo proyecto. No vuelvas a ejecutar schema.sql: la migración conserva todas las metas y aportaciones actuales. Para una instalación nueva, schema.sql ya incluye los retiros.
+
 ## Publicación gratuita con GitHub Pages
 
 Sube o haz fork de este repositorio público, abre **Settings > Pages**, selecciona **Deploy from a branch**, rama `main`, carpeta `/ (root)`, y guarda. GitHub mostrará la URL de tu sitio cuando termine el despliegue. El código es público pero la base exige autenticación y aplica RLS. Nunca guardes claves secretas ni datos personales en Git.
@@ -28,7 +32,8 @@ Sube o haz fork de este repositorio público, abre **Settings > Pages**, selecci
 ## Uso
 
 - Crea una meta con +, un título, una cantidad en MXN y los colaboradores que elijas.
-- Cada miembro puede ver la meta, registrar su aportación y consultar el historial.
+- Cada miembro puede ver la meta, registrar aportaciones, retirar una cantidad con un concepto obligatorio y consultar los movimientos.
+- Los retiros reducen el ahorro acumulado y aparecen como cantidades negativas con su concepto, usuario y fecha. No se pueden retirar más fondos que el saldo disponible.
 - Las metas sin colaboradores son privadas.
 - Cambiar de proyecto cierra la sesión local. No se hace polling periódico ni se usa Realtime.
 
