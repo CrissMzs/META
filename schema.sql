@@ -44,7 +44,7 @@ alter policy contributions_add on public.contributions to authenticated
 -- La operación privilegiada queda en el esquema privado. Comprueba identidad,
 -- acceso y saldo en una única transacción y serializa retiros de la misma meta.
 create or replace function metas_private.withdraw_from_goal(p_goal uuid, p_amount numeric, p_concept text)
-returns uuid language plpgsql volatile security definer set search_path='' as $
+returns uuid language plpgsql volatile security definer set search_path='' as $$
 declare
   uid uuid := auth.uid();
   balance numeric;
@@ -71,16 +71,28 @@ begin
     values(p_goal,uid,-p_amount,trim(p_concept)) returning id into movement_id;
   return movement_id;
 end;
-$;
+$$;
 revoke all on function metas_private.withdraw_from_goal(uuid,numeric,text) from public,anon,authenticated;
 grant execute on function metas_private.withdraw_from_goal(uuid,numeric,text) to authenticated;
 
 create or replace function public.withdraw_from_goal(p_goal uuid, p_amount numeric, p_concept text)
-returns uuid language sql volatile security invoker set search_path='' as $
+returns uuid language sql volatile security invoker set search_path='' as $$
   select metas_private.withdraw_from_goal(p_goal,p_amount,p_concept);
-$;
+$$;
 revoke all on function public.withdraw_from_goal(uuid,numeric,text) from public,anon,authenticated;
 grant execute on function public.withdraw_from_goal(uuid,numeric,text) to authenticated;
+-- Permitir que únicamente el propietario edite el objetivo o elimine la meta.
+-- La eliminación en cascada de miembros y movimientos está definida en schema.sql.
+revoke update on public.goals from authenticated;
+grant update(target) on public.goals to authenticated;
+grant delete on public.goals to authenticated;
+drop policy if exists goals_update_owner on public.goals;
+create policy goals_update_owner on public.goals for update to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
+drop policy if exists goals_delete_owner on public.goals;
+create policy goals_delete_owner on public.goals for delete to authenticated
+  using (owner_id = (select auth.uid()));
 commit;
 -- Crear usuarios confirmados en Authentication > Users, desactivar el registro público y después ejecutar:
 -- insert into public.profiles(id,username) select id,split_part(email,'@',1) from auth.users where email in ('crissmzs@metas.example.com','naomi@metas.example.com') on conflict(id) do nothing;
